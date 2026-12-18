@@ -1,0 +1,13 @@
+# 参考配置：复制内容到你自己的 ~/.ssh/config 后修改，勿提交真实地址或密钥。
+# 课程云平台如果没有 SSH 服务，此方案不适用，请使用平台远程桌面。
+Host hello-robot
+    HostName 替换为远端_IP_或域名
+    User 替换为远端用户名
+    Port 22
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
+    # 已生成课程专用密钥；将公钥添加到远端后即可启用。
+    IdentityFile ~/.ssh/id_ed25519_hello_robot
+    IdentitiesOnly yes
+    # 只有自建 SSH 密钥跳板确实需要时才使用 ProxyJump，不要照抄。
+    # ProxyJump 跳板机别名

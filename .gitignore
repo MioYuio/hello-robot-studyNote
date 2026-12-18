@@ -1,0 +1,10 @@
+# 本地凭据与服务器连接信息
+.ssh/
+.env
+
+# 大型客户端安装包与挂载的远端目录
+tools/downloads/
+tools/mounts/
+
+# macOS 与编辑器缓存
+.DS_Store
