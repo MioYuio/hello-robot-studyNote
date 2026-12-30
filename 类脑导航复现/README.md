@@ -6,7 +6,7 @@
 
 从到达桌边到完成抓放，依次练习位置估计、主动观察、抓取适应、技能选择和动作预测。课程中的图表由对应脚本生成，G2 的 Isaac 联调待验。
 
-**迷宫练习**　[沿 A–D 核对轨迹、误差曲线与活动峰](CANN复现与G2可行性.md#maze) · [独立开环、路标校正与闭环回家](cann_path_integration.py) · [固定种子结果](figures_cann/v2/metrics.json)
+**迷宫练习**　[用双环 CANN 走回起点](CANN复现与G2可行性.md#maze) · [看停车位置是否进入到家区](CANN复现与G2可行性.md#homing) · [运行脚本](cann_path_integration.py) · [固定种子结果](figures_cann/v2/metrics.json)
 
 ## 历史迷宫 · 位置细胞编码、TD 价值和 RPE 门控
 

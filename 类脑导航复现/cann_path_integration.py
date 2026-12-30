@@ -387,10 +387,13 @@ def main():
         activity_figure(run, output)
         homing_figure(trials, output)
     (output / "metrics.json").write_text(json.dumps(metrics, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    for item in metrics["homing"]:
+        task = "回家任务" if item["radius_m"] == RADIUS else "缩短路标可见距离的挑战"
+        status = "通过" if item["success"] else "未通过"
+        print(f"{task} · {status}   R={item['radius_m']} m   {item['steps']} 步   "
+              f"success={item['success']}   error={item['actual_error_m']:.3f} m")
     for key, values in metrics["errors_m"].items():
         print(f"{key:12s}  mean {values['mean']:.3f} m   end {values['end']:.3f} m")
-    for item in metrics["homing"]:
-        print(f"R={item['radius_m']} m   success={item['success']}   error={item['actual_error_m']:.3f} m")
     print(output.resolve())
 
 
