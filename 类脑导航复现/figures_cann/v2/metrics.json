@@ -1,0 +1,120 @@
+{
+  "seed": 11,
+  "gain": 0.65,
+  "steps": 1371,
+  "dt_s": 0.1,
+  "velocity_bias": 0.02,
+  "velocity_sd_m_s": 0.02,
+  "cue_sd_m": 0.035,
+  "cue_radius_m": 0.9,
+  "home_seed": 12,
+  "cue_steps": [
+    227,
+    391,
+    568,
+    772,
+    1353
+  ],
+  "snapshots": [
+    {
+      "label": "A",
+      "step": 227,
+      "time_s": 22.7,
+      "cue": true,
+      "truth_m": [
+        8.6,
+        7.5
+      ],
+      "decoded_m": [
+        8.64221437471518,
+        7.548051365787676
+      ],
+      "error_m": 0.06396082540629762
+    },
+    {
+      "label": "B",
+      "step": 309,
+      "time_s": 30.9,
+      "cue": false,
+      "truth_m": [
+        10.5,
+        10.5
+      ],
+      "decoded_m": [
+        10.57133761175641,
+        10.621738913246713
+      ],
+      "error_m": 0.14110073653102947
+    },
+    {
+      "label": "C",
+      "step": 568,
+      "time_s": 56.8,
+      "cue": true,
+      "truth_m": [
+        18.21875,
+        17.65625
+      ],
+      "decoded_m": [
+        18.27156942253035,
+        17.7638012075993
+      ],
+      "error_m": 0.11982134055546038
+    },
+    {
+      "label": "D",
+      "step": 963,
+      "time_s": 96.3,
+      "cue": false,
+      "truth_m": [
+        8.5,
+        17.5
+      ],
+      "decoded_m": [
+        8.343489003106415,
+        17.597671319098367
+      ],
+      "error_m": 0.18448679823510322
+    }
+  ],
+  "errors_m": {
+    "odometry": {
+      "mean": 0.26990217853682563,
+      "end": 0.08151511762141674,
+      "maximum": 0.49984675390818206
+    },
+    "calibrated": {
+      "mean": 0.1717494133979993,
+      "end": 0.15789702465664704,
+      "maximum": 0.3846591149062123
+    },
+    "open_ring": {
+      "mean": 0.26987565501589206,
+      "end": 0.08148667862128335,
+      "maximum": 0.49976877271613424
+    },
+    "cued_ring": {
+      "mean": 0.17172294784061118,
+      "end": 0.1578599199115183,
+      "maximum": 0.38458447600343443
+    }
+  },
+  "homing": [
+    {
+      "radius_m": 0.9,
+      "steps": 767,
+      "reason": "estimated_arrival",
+      "success": true,
+      "actual_error_m": 0.16923762225509315,
+      "estimated_error_m": 0.030761769942214665
+    },
+    {
+      "radius_m": 0.35,
+      "steps": 762,
+      "reason": "estimated_arrival",
+      "success": false,
+      "actual_error_m": 0.45159298193015845,
+      "estimated_error_m": 0.07126270800996395
+    }
+  ]
+}
