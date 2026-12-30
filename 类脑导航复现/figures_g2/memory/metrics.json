@@ -1,0 +1,13 @@
+{
+  "lesson": "memory",
+  "parameters": {
+    "angle_deg": 45,
+    "delay": 10
+  },
+  "metrics": {
+    "peak_retained": 0.35966699995890805,
+    "peak_retained_cut": 3.505266624882866e-05,
+    "drift_deg": 0.0,
+    "peak_at_offset": 15.639072950092554
+  }
+}

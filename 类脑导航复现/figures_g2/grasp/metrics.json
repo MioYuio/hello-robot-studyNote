@@ -1,0 +1,11 @@
+{
+  "lesson": "grasp",
+  "parameters": {
+    "hidden_turn_deg": 30
+  },
+  "metrics": {
+    "before_reobservation_deg": 30.000000000000018,
+    "final_error_deg": 0.014483813679615229,
+    "last_sample_error_deg": 30.000000000000018
+  }
+}

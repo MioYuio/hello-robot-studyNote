@@ -20,13 +20,13 @@
 
 - [Hello-Robot Onramp（Jupyter Notebook）](./hello-robot-onramp/hello-robot-onramp.ipynb) · 8 关图解、测验与断点续学。可先跑本地类脑实操，GPUFree 提供语义导航与抓放验收。
 - [Hello G2 类脑控制教程](./类脑导航复现/G2类脑控制教程.md) · 从定位、主动感知到抓取适应、任务选择和动作后果预测。含输入输出说明、对照图与本地脚本。
+- [连续吸引子实习课](./类脑导航复现/CANN复现与G2可行性.md) · 对读吴思团队的培训班课件，在第 6 关做撤刺激、目标反向和 G2 遮挡抓取练习。
 
 ## 经验沉淀
 
 - [用 WorkBuddy 伴我学 Hello-Robot 的经验沉淀](./用WorkBuddy伴我学Hello-Robot的经验沉淀.md)：Mac + Agent + 云端 GPUFree 的学法、铁律、隐私边界与踩坑清单
 - [JEPA 类脑实现调研](./JEPA类脑实现调研.md)：JEPA 家族、机器人/导航世界模型与认知地图的关系（学习总结选 3）
-- [类脑导航复现](./类脑导航复现/README.md)：位置细胞 + 后继表征 + 多巴胺式 RPE 门控的迷宫导航（加分项 1）
-  - [CANN 复现（吴思组）与 G2 可行性评估](./类脑导航复现/CANN复现与G2可行性.md)：band→grid 层级连续吸引子路径积分 + 路标重观测校正
+- [迷宫导航与历史复现](./类脑导航复现/README.md) · 位置细胞特征、TD 价值函数与探索率调节
 
 ## 开发环境
 

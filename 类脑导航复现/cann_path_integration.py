@@ -1,20 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-复现北京大学吴思组连续吸引子神经网络（CANN）路径积分与导航
+历史迷宫演示，原图见 CANN复现与G2可行性.md 的「原版迷宫记录」。
 
-采用 Chu, Wu, Burgess, Ji & Wu (NeurIPS 2025) 的层级结构：
-两条一维 band CANN（x、y 分量各一条环吸引子）作为上游，
-驱动下游二维网格（两环外积构成的 grid sheet）完成二维路径积分。
-每条环的动力学是 WAW（Wu-Amari-Wong）连续吸引子：
-局部兴奋 + 全局抑制使活动聚成 bump，速度驱动让 bump 沿环平移
-（工程上用相位推进近似，连续极限下等价于权重按速度方向偏移）。
-
-对照实验（带噪速度，含 2% 系统偏差）：
-- 裸里程计（naive 积分，会累积偏差）
-- band 层级 CANN（一维环×2 外积成二维）
-- CANN + 路标校正（靠近路标时给强输入，把 bump 拉回真值）
-最后执行回家任务：用校正后的解码位置做比例控制回到起点。
+两环根据速度推进相位。两条输出共享已校正的环状态，误差存在一帧偏移，
+回家时的控制使用模拟真值。原计算仅用于追溯历史数字。
+同帧定位与路标对照见 g2_brain_lab.py 中的 localization。
+首届培训班一维模型的持续活动和适应练习见 cann_lab.py。
 """
 import numpy as np
 from PIL import Image, ImageDraw

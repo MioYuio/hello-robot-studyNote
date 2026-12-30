@@ -1,0 +1,12 @@
+{
+  "lesson": "tracking",
+  "parameters": {
+    "adaptation": 0.16
+  },
+  "metrics": {
+    "steady_mae_deg": 2.237185182828526,
+    "steady_sfa_mae_deg": 0.3275080871790454,
+    "reversal_mae_deg": 1.6235838457953167,
+    "reversal_sfa_mae_deg": 3.0541503441702047
+  }
+}

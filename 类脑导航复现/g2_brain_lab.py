@@ -10,6 +10,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+if __package__:
+    from . import cann_lab
+else:
+    import cann_lab
+
 BLUE, GREEN, ORANGE, GRAY = "#2459a6", "#087c76", "#b65423", "#697382"
 plt.rcParams.update({
     "figure.dpi": 130, "axes.spines.top": False, "axes.spines.right": False,
@@ -215,7 +220,10 @@ def predict(output):
     return {"kinematic_mae_mm": kinematic_error, "action_contact_mae_mm": held_out_error}
 
 
-LABS = {"localization": localization, "observe": observe, "reach": reach, "select": select, "predict": predict}
+LABS = {
+    "memory": cann_lab.memory, "tracking": cann_lab.tracking, "grasp": cann_lab.grasp,
+    "localization": localization, "observe": observe, "reach": reach, "select": select, "predict": predict,
+}
 
 
 def run_lab(name, output, **parameters):

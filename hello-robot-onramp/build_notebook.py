@@ -38,7 +38,7 @@ md("""# Hello-Robot Onramp · 从感觉到动作
 | 3 规划 | 区分规划、跟踪和执行反馈 | 本地 |
 | 4 语义导航 | 读观察板，验收 H1 的决策与到达 | 本地测验，H1 走 GPUFree |
 | 5 抓放 | 跟踪动作块，验收 H2 的物块入盒 | 本地测验，H2 走 GPUFree |
-| 6 类脑定位 | 用 H3 对照路标校正与群体编码 | 本地 CPU |
+| 6 连续吸引子 | 撤刺激、跟踪反转、遮挡抓取和路标校正 | 本地 CPU |
 | 7 类脑操作 | 用 H4 对照主动观察、抓取适应、技能门控和后果预测 | 本地 CPU |
 
 ### 第一次开课
@@ -69,6 +69,9 @@ if onramp_dir is None:
     raise FileNotFoundError("请从学习仓库根目录或 hello-robot-onramp/ 启动 Jupyter。")
 if str(onramp_dir) not in sys.path:
     sys.path.insert(0, str(onramp_dir))
+lab_dir = onramp_dir.parent / "类脑导航复现"
+if str(lab_dir) not in sys.path:
+    sys.path.insert(0, str(lab_dir))
 from onramp import Cloud, Course, cloud_lab, local_lab, read_json, show
 
 CLOUD = Cloud(
@@ -90,7 +93,7 @@ LEVELS = [
     (3, '规划与控制', ('q3_layers', 'q3_rrt'), None),
     (4, '语义导航', ('q4_autoreg', 'q4_prompt', 'q4_token'), 'H1_vlm_nav'),
     (5, 'π0.5 抓放', ('q5_vla', 'q5_pi0', 'q5_loop'), 'H2_vla_pi05'),
-    (6, '路径积分', ('q6_ring_readout', 'q6_cue_control'), 'H3_cann_nav'),
+    (6, '连续吸引子', ('q6_ring_readout', 'q6_cue_control', 'q6_recurrence', 'q6_axis'), 'H3_cann_nav'),
     (7, '类脑操作闭环', ('q7_control', 'q7_error'), 'H4_brain_control'),
 ]
 course.progress(LEVELS)
@@ -328,34 +331,151 @@ TARGET = "green"
 if ACTION == "view" or course.gate("H0_connect", "q5_vla", "q5_pi0", "q5_loop"):
     show(cloud_lab(course, CLOUD, "H2_vla_pi05", ACTION, target=TARGET))""")
 
-md("""## 第 6 关 · 群体编码、路径积分与路标
+md(r"""## 第 6 关 · 目标被挡住了，G2 还记得它朝哪边吗？
 
-**全局位置**　状态估计层。在地图里估计自己在哪里，位姿候选交给原有导航模块。
+**全局位置**　相机 → 点云主轴 → **短时记忆** → 重观测 → 候选抓姿。第 9 章的物体主轴和第 10 章的底盘朝向都能用环表示，但周期不同。
 
-**先备知识**　位置、速度和时间步。活动峰是群体中响应最高的一片区域，读出相当于从这片活动估位置。
+**先备知识**　把 512 个单元按偏好的角度排成一圈。相邻单元偏好相近。一个方向能激活其中一群，活动最强处叫作峰（bump）。读峰位能估计方向，读峰高能判断还有多少活动。
 
-**核心思想**　先根据速度更新位置，再用独立感觉线索修正。将环形编码和标量里程计置于同一输入下，分清表征与校正的贡献。
+**核心思想**　如果每一帧都给模型目标角度，就看不出记忆存在哪。让线索消失，从同一份活动出发，一组保留单元之间的反馈，一组切断。再去看两组的差别。
 
-**环境与开跑检查**　本地 CPU。运行过初始化，且同一内核能导入 NumPy、Matplotlib。仿真轨迹由脚本生成。
+**环境与开跑检查**　在本机选 **Python (Hello G2)**，重启后只需执行课首初始化。下方三组演示可直接按 Shift + Enter。它们使用 NumPy、Matplotlib 和合成信号。H3 为撤刺激和定位两组对照存档。
 
-把沿通道的位置写成一圈首选位置单元。位置估计改变时，亮带会挪到邻近的单元。带噪速度积分让预测逐渐偏离，稀疏路标测量提供校正。图 C 展示预计位置如何由整个活动分布表达。这里用解析活动峰讲读出与校正，band–grid 研究出处见[历史 CANN 素材](../类脑导航复现/CANN复现与G2可行性.md)。
+**原课怎么跟**　吴思教授及课题组参与授课。打开首届公开课件，搜索 `CANN1D`、`Persistent_Activity` 和 `smooth_tracking`，再对读第二届的 `CANN_Adaptation`。这里将模型写成 NumPy，增加了同一时刻切断反馈、目标反向和遮挡抓取三个对照。[首届课程介绍](https://github.com/brainpy/1st-neural-modeling-and-programming-course) · [首届原始 Notebook](https://github.com/brainpy/1st-neural-modeling-and-programming-course/blob/a2386a90a50cbe1fa8c6327232cd4c1a2456b583/class%20PPT/Day%205-2%20Continuous_Attractor_Neural_Network.ipynb) · [第二届适应课件](https://github.com/brainpy/2nd-neural-modeling-and-programming-course/blob/d6979c4b9187462a55568a17dfa0b18fbef77d8d/课件/W3_4%20CANN_Adaptation.ipynb) · [逐式推导与参数对照](../类脑导航复现/CANN复现与G2可行性.md)
 
-![合成轨迹的位置、误差与活动峰](../类脑导航复现/figures_g2/localization/figure.png)
+### 6.1 · 把一圈细胞连起来
 
-读图顺序为绝对误差 B → 活动分布 C → 估计轨迹 A。B 的两条校正曲线重合。这个条件下线索降低漂移，环形编码和标量基线达到相同精度。留意单峰和周期边界，两个相距半圈的峰会让圆均值不稳定。""")
+想象一个灯点出现在 45°。外部输入 $I_i$ 先让附近的单元兴奋。单元之间的连接 $J_{ij}$ 随环上距离衰减，邻居又把兴奋送回来。群体共同参与的分母控制整体增益。
+
+$$r_i=\frac{u_i^2}{1+k\sum_j u_j^2}, \qquad
+\tau\dot u_i=-u_i+\sum_j J_{ij}r_j+I_i.$$
+
+$u_i$ 是单元的突触输入，$r_i$ 是发放率。读右边三项时依次说出**泄漏、邻居反馈、眼前线索**。下面用一次显式欧拉更新检查这三个量，时间以 $\tau$ 为单位。
+
+**先猜一猜**　灯点在 179°，偏好 −179° 和 0° 的单元中，谁收到的输入更强？
+""")
+
+code("""import numpy as np
+import cann_lab as cann
+
+u = np.zeros(cann.N)
+J = cann.recurrent_weights(strength=1.0)
+I = cann.drive(np.deg2rad(179))
+for _ in range(20):  # DT = 0.05，共推进一个时间常数
+    r = u**2 / (1 + 0.1 * np.sum(u**2))
+    u = u + cann.DT * (-u + J @ r + I)
+
+for preferred in (-179, 0):
+    i = np.argmin(abs(np.rad2deg(cann.THETA) - preferred))
+    print(f"偏好 {preferred:4d}°   线索输入 {I[i]:.3f}   突触输入 {u[i]:.3f}")""")
+
+md("""### 6.2 · 灯灭以后，谁在维持活动？
+
+在 2τ 打开线索，12τ 撤掉线索。运行后，图 A、B 两幅热图共用色标，白线之间是线索期。图 C 的曲线保留绝对峰高，避免把衰减到极小的信号重新放大成活动峰。
+
+先用 45°，再把 `ANGLE_DEG` 改成 179°。此时上下边缘的亮带在环上相连。把 `DELAY` 从 10 改到 20，注意两组峰高在延迟后半段的走向。
+
+<details><summary>展开默认条件的参考图</summary>
+
+![图 A–C · 保留与切断递归反馈](../类脑导航复现/figures_g2/memory/figure.png)
+
+</details>
+""")
+
+code("""import cann_lab as cann
+
+ANGLE_DEG = 45
+DELAY = 10
+memory = cann.memory(angle_deg=ANGLE_DEG, delay=DELAY)
+print(f"延迟末仍有初始峰高的 {memory['peak_retained']:.2%}，切断反馈后只剩 {memory['peak_retained_cut']:.4%}")""")
+
+md(r"""**为什么还要看峰高？** 切断后，所有单元按相同比例衰减。即使信号快消失，圆均值仍可能指着原来的方向。默认条件下完整网络保留约 36% 峰高，切断组只保留约 0.0035%。这组对照说明递归反馈对持续活动的贡献。
+
+**“连续”怎么检验？** 在同一组连接下把已经稳定的峰压低一半，或者把它沿环平移 64 个单元（45°）。哪一种扰动会被恢复，哪一种会被记住？下面从延迟末的同一状态分叉，再等待 10τ。""")
+
+code("""import numpy as np
+import cann_lab as cann
+
+_, intact, _ = cann.memory_trial()
+reference = intact[-1]
+weights = cann.recurrent_weights(1.0)
+for label, state in [("峰高减半", 0.5 * reference), ("峰位移动", np.roll(reference, 64))]:
+    v = np.zeros_like(state)
+    for _ in range(round(10 / cann.DT)):
+        state, v = cann.step(state, v, 0, weights, 0.1, 0)
+    shift = np.rad2deg(cann.wrap(cann.decode(state) - cann.decode(reference)))
+    print(f"{label}后   峰高恢复到 {state.max() / reference.max():.1%}   相对原峰位偏转 {shift:.1f}°")""")
+
+md(r"""峰高恢复，偏转保留。直觉上，沿着环移动可以落到另一个稳定的峰，偏离合适的峰形会产生恢复力。有限个单元只给出连续吸引子的数值近似。[Fung、Wong 与 Wu，2010](https://pubmed.ncbi.nlm.nih.gov/19922292/)
+
+### 6.3 · 追上移动目标之后，它突然反向了
+
+刚才活动强的单元会逐渐积累适应电流 $v$。在原式右侧减去 $v_i$，再用 $10\tau\dot v_i=m u_i-v_i$ 慢慢更新它。这叫放电频率适应（SFA）。移动峰的后沿受抑制较强，有机会缩短跟踪滞后。
+
+**先预测**　60τ 时目标突然反向。原来帮助追踪的抑制分布会立刻掉头吗？绿色区取匀速段，橙色区取反向后的前 5τ。修改 `M` 为 0、0.16、0.45，比较两个时间窗。
+
+<details><summary>展开默认条件的参考图</summary>
+
+![匀速与反向时的跟踪误差](../类脑导航复现/figures_g2/tracking/figure.png)
+
+</details>""")
+
+code("""import cann_lab as cann
+
+M = 0.16
+tracking = cann.tracking(adaptation=M)
+for window, name in [("steady", "匀速"), ("reversal", "反向初期")]:
+    base = tracking[window + "_mae_deg"]
+    adapted = tracking[window + "_sfa_mae_deg"]
+    print(f"{name}的平均绝对误差   无适应 {base:.2f}°   有适应 {adapted:.2f}°")""")
+
+md("""图中下半幅画的是带符号的角度差。向正方向运动时，负值表示落后。反向后，要结合运动方向判断超前和滞后。默认适应减少了匀速段误差，但让反向初期误差更大。这个例子的运动轨迹、参数和两段计分窗为本课设计。[Mi 等，2014](https://papers.neurips.cc/paper_files/paper/2014/hash/57c76ace5d28ad312d72e9d5923fb097-Abstract.html)
+
+### 6.4 · 用到 G2 上，遮挡时该不该继续抓？
+
+第 9 章用点云的主轴提出候选抓取方向。无标记长条的 35° 和 215° 对应同一条轴，所以先把角度乘 2 存入环，读出时再除 2。这里用平面合成点云复现主轴这一步。
+
+机器人手臂从相机前经过，物块暂时被挡住。在遮挡期间给物块一个隐藏转角。先试 0°，再试 30°。看着中间的虚线，想想有没有输入能告诉系统物体变了。
+
+<details><summary>展开默认条件的参考图</summary>
+
+![遮挡前后主轴与环网络的读出](../类脑导航复现/figures_g2/grasp/figure.png)
+
+</details>""")
+
+code("""import cann_lab as cann
+
+HIDDEN_TURN_DEG = 30
+axis = cann.grasp(hidden_turn_deg=HIDDEN_TURN_DEG)
+print(f"重新看到物块前   网络误差 {axis['before_reobservation_deg']:.2f}°   保留最后一次测量 {axis['last_sample_error_deg']:.2f}°")
+print(f"再次观察 10τ 后   网络误差 {axis['final_error_deg']:.3f}°")""")
+
+md("""**决策**　遮挡时两种记忆都可能可靠地保留过期信息。恢复观测后，这个无噪声例子里，直接采用新观测比环更新得更快。G2 可用记忆给下一视角或候选抓姿排序，实际抓取要重新确认物体、点云和可达性。原工程的 `yaw_observable` 标记指示主轴可辨性。[点云主轴](https://github.com/datawhalechina/hello-robot/blob/119f6537e9ecdeff549729d6b43f39d15a9a9e1b/code/code_chapter9/pointcloud.py#L103-L130) · [几何抓姿采样](https://github.com/datawhalechina/hello-robot/blob/119f6537e9ecdeff549729d6b43f39d15a9a9e1b/code/code_chapter9/grasp_planner.py#L73-L100)
+
+### 6.5 · 回到底盘，定位为什么改善？
+
+下面是另一类问题。在直通道里先积速度，再用路标校正。这里每步根据估计坐标生成单峰，专门用来比较标量和群体两种读出。
+
+![同一批路标对标量和群体估计的影响](../类脑导航复现/figures_g2/localization/figure.png)
+
+先读 B 的绝对误差，再看 C 的亮带。两种编码拿到相同的路标，校正后曲线重合。这个例子中减少漂移的是新增观测。要检验活动自维持，用 6.2 的撤刺激对照。""")
 
 question('q6_ring_readout')
-
 question('q6_cue_control')
+question('q6_recurrence')
+question('q6_axis')
 
-md("""### H3 · 做一次匹配输入的消融
+md("""### H3 · 把记忆和定位两组对照存档
 
-解锁条件为第 6 关两题。先用默认 `CUE_GAIN = 0.65` 运行，比较三种误差。再设为 `0.0` 运行，检查关闭观测注入后两条轨迹是否重合。默认验收要求校正有效且两种校正方法在相同输入下吻合。关闭校正的试验仍会保存图表。""")
+答完本关四题，改 `ACTION = "run"`。第一个检验在 10τ 延迟末比较两组峰高。教学通关线为完整组保留超过 20%、切断组低于 0.1%、完整组方向偏差小于 1°。第二个检验给群体和标量估计相同路标，比较平均绝对误差。可把 `CUE_GAIN` 调到 0，看看哪一项会失败。
+
+`TEST_ANGLE` 取角度值。重启后只需执行课首初始化和本格，`view` 按相同参数找已验收的两张图。""")
 
 code("""ACTION = "view"
+TEST_ANGLE = 45
 CUE_GAIN = 0.65
-if ACTION == "view" or course.gate("q6_ring_readout", "q6_cue_control"):
-    show(local_lab(course, "H3_cann_nav", ACTION, cue_gain=CUE_GAIN))""")
+if ACTION == "view" or course.gate("q6_ring_readout", "q6_cue_control", "q6_recurrence", "q6_axis"):
+    show(local_lab(course, "H3_cann_nav", ACTION, angle_deg=TEST_ANGLE, cue_gain=CUE_GAIN))""")
 
 md("""## 第 7 关 · 主动观察、抓取适应与动作后果
 

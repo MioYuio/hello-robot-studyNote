@@ -396,7 +396,8 @@ def local_lab(course, key, action="view", **request):
         raise ValueError("cue_gain、learning_rate 取 0 到 1；threshold 取大于 0.5、小于 1。")
     run = course.new_run(key, request)
     if key == "H3_cann_nav":
-        parameters = {"localization": {"cue_gain": gain}}
+        parameters = {"memory": {"angle_deg": request.get("angle_deg", 45), "delay": 10},
+                      "localization": {"cue_gain": gain}}
     else:
         parameters = {"observe": {"threshold": threshold}, "reach": {"learning_rate": rate},
                       "select": {}, "predict": {}}
@@ -406,8 +407,15 @@ def local_lab(course, key, action="view", **request):
         result = results["localization"]
         plain, corrected = result["ring_mae_m"], result["ring_cued_mae_m"]
         control = result["odometry_cued_mae_m"]
-        passed = plain - corrected > 1e-6 and abs(corrected - control) < 1e-6
-        summary = f"环表征平均误差 {plain:.3f} → {corrected:.3f} m，使用同一线索的里程计为 {control:.3f} m。"
+        memory = results["memory"]
+        retained = memory["peak_retained"]
+        cut = memory["peak_retained_cut"]
+        memory_ok = retained > 0.2 and cut < 0.001 and memory["drift_deg"] < 1
+        calibration_ok = plain - corrected > 1e-6 and abs(corrected - control) < 1e-6
+        passed = memory_ok and calibration_ok
+        summary = (f"记忆对照{'通过' if memory_ok else '待复查'}。保留反馈时峰高剩 {retained:.1%}，"
+                   f"切断时剩 {cut:.4%}。\n定位对照{'通过' if calibration_ok else '待复查'}。"
+                   f"环表征误差 {plain:.3f} → {corrected:.3f} m，同线索里程计为 {control:.3f} m。")
     else:
         observation, reach = results["observe"], results["reach"]
         selector, predictor = results["select"], results["predict"]
