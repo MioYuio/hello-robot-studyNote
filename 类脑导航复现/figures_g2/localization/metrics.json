@@ -1,0 +1,10 @@
+{
+  "lesson": "localization",
+  "parameters": {},
+  "metrics": {
+    "odometry_mae_m": 0.4480550665007227,
+    "ring_mae_m": 0.44805506650071153,
+    "ring_cued_mae_m": 0.20768754998950847,
+    "odometry_cued_mae_m": 0.20768754998951694
+  }
+}

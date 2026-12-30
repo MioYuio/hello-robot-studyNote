@@ -1,0 +1,15 @@
+{
+  "lesson": "select",
+  "parameters": {},
+  "metrics": {
+    "decisions": [
+      "EXECUTE",
+      "OBSERVE",
+      "PLAN",
+      "STOP",
+      "EXECUTE"
+    ],
+    "fixed_unvalidated_requests": 3,
+    "gated_unvalidated_requests": 0
+  }
+}

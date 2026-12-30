@@ -1,0 +1,10 @@
+{
+  "lesson": "reach",
+  "parameters": {},
+  "metrics": {
+    "frozen_late_mae_mm": 30.691046056236083,
+    "adaptive_late_mae_mm": 1.2839085025445982,
+    "catch_error_mm": 29.16177520452929,
+    "frozen_catch_error_mm": 0.31829843935290403
+  }
+}

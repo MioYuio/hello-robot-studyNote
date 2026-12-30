@@ -16,7 +16,10 @@
 
 ## 互动入门课
 
-- [Hello-Robot Onramp（Jupyter Notebook）](./hello-robot-onramp/hello-robot-onramp.ipynb)：MATLAB Onramp 式互动课——讲解 + 单选多选测验 + 云端 GPUFree 实操，答不对跑不通不往下走
+在仓库根目录运行 `./letsgolearn.sh`，首次会自动安装依赖，并在浏览器打开 Notebook。只准备环境时运行 `./setup.sh`。[课程配置与使用指南](./课程使用指南.md)
+
+- [Hello-Robot Onramp（Jupyter Notebook）](./hello-robot-onramp/hello-robot-onramp.ipynb) · 8 关图解、测验与断点续学。可先跑本地类脑实操，GPUFree 提供语义导航与抓放验收。
+- [Hello G2 类脑控制教程](./类脑导航复现/G2类脑控制教程.md) · 从定位、主动感知到抓取适应、任务选择和动作后果预测。含输入输出说明、对照图与本地脚本。
 
 ## 经验沉淀
 

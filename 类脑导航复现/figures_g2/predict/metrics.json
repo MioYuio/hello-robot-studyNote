@@ -1,0 +1,8 @@
+{
+  "lesson": "predict",
+  "parameters": {},
+  "metrics": {
+    "kinematic_mae_mm": 0.5719299591756309,
+    "action_contact_mae_mm": 0.07759730422756968
+  }
+}

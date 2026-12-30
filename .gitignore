@@ -1,6 +1,20 @@
 # 本地凭据与服务器连接信息
 .ssh/
 .env
+.env.*
+!.env.example
+id_ed25519
+id_ed25519_*
+id_rsa
+id_rsa_*
+id_ecdsa
+id_ecdsa_*
+*.pem
+*.key
+*.p12
+*.pfx
+known_hosts
+*.log
 
 # 大型客户端安装包与挂载的远端目录
 tools/downloads/
@@ -11,3 +25,14 @@ tools/mounts/
 
 # Jupyter notebook 本地进度
 hello-robot-onramp/progress.json
+/progress.json
+/hello-robot-onramp/.onramp/
+/hello-robot-onramp/.ipynb_checkpoints/
+/hello-robot-onramp/__pycache__/
+/hello-robot-onramp/outputs_ch13/
+/hello-robot-onramp/outputs_ch14/
+/hello-robot-onramp/outputs_cann/
+/类脑导航复现/.venv/
+/类脑导航复现/__pycache__/
+/类脑导航复现/g2-lab-runs/
+/g2-lab-runs/

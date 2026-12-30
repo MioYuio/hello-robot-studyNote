@@ -6,8 +6,8 @@ Host hello-robot
     Port 22
     ServerAliveInterval 60
     ServerAliveCountMax 3
-    # 已生成课程专用密钥；将公钥添加到远端后即可启用。
-    IdentityFile ~/.ssh/id_ed25519_hello_robot
+    # 替换为你自己的本地密钥路径，只把公钥添加到远端。
+    IdentityFile ~/.ssh/your_course_key
     IdentitiesOnly yes
     # 只有自建 SSH 密钥跳板确实需要时才使用 ProxyJump，不要照抄。
     # ProxyJump 跳板机别名

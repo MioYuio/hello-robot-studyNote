@@ -1,0 +1,12 @@
+{
+  "lesson": "observe",
+  "parameters": {},
+  "metrics": {
+    "first_view": 0.69,
+    "duplicate": 0.69,
+    "agrees": 0.8990228013029316,
+    "conflicts": 0.35751295336787553,
+    "confirm_agreement": true,
+    "confirm_conflict": false
+  }
+}

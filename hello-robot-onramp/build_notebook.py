@@ -1,196 +1,133 @@
 #!/usr/bin/env python3
-# 生成 hello-robot-onramp.ipynb（MATLAB Onramp 风格：讲解 + 测验门槛 + 远程实操）
+"""生成同目录 hello-robot-onramp.ipynb。使用标准库，可从任意工作目录运行。"""
 import json
+from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
+QUESTIONS = json.loads((HERE / "questions.json").read_text(encoding="utf-8"))
 cells = []
 
-def md(src):
-    cells.append({"cell_type": "markdown", "metadata": {}, "source": src.splitlines(keepends=True)})
 
-def code(src):
-    cells.append({"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": src.splitlines(keepends=True)})
+def md(source):
+    cells.append({"cell_type": "markdown", "id": f"lesson-{len(cells):02d}", "metadata": {},
+                  "source": source.splitlines(keepends=True)})
 
-# ============ 0 开场 ============
-md("""# Hello-Robot Onramp：跟着 WorkBuddy 把机器人学懂
 
-> Datawhale 组织的 hello-robot 学习教程的交互式入门课。讲解 + 单选/多选测验 + 云端 GPU 实操，**答不对、跑不通，就不往下走**（参考 MATLAB Onramp 的节奏）。
+def code(source):
+    cells.append({"cell_type": "code", "id": f"lesson-{len(cells):02d}", "metadata": {},
+                  "execution_count": None, "outputs": [], "source": source.splitlines(keepends=True)})
 
-这不是一份只读笔记。每一关都有两部分：
 
-1. **讲**：把这一章真正要懂的东西讲清楚（有我们自己跑出来的图）；
-2. **做**：先在测验里答对基础概念，再在云端 GPUFree 实例上动手跑一个最小实验，验证通过才能进下一关。
+def question(key):
+    title, options, *_ = QUESTIONS[key]
+    choices = "\n".join("- " + line for line in options.splitlines())
+    md(f'#### {title}\n\n{choices}\n\n单选填 `ANSWER = "A"`，多选填 `ANSWER = ["A", "C"]`。这里的字母只示范格式。')
+    code(f"ANSWER = None\ncourse.quiz({key!r}, ANSWER, review=REVIEW)")
 
-**怎么用**：
+md("""# Hello-Robot Onramp · 从感觉到动作
 
-- 从上到下顺序执行单元格。测验题在代码格里填 `ANSWER` 再运行，答错会告诉你为什么，改到对为止；
-- 实操题需要一台开着的 GPUFree 实例（课程云主机），把它的 SSH 地址和端口填到下一节的配置格里；
-- 进度存在本目录的 `progress.json`，关掉重开不丢；
-- 全程只需要本地浏览器 + 这份 notebook，**本地不用装 Isaac Sim、CUDA、ROS**。
+用一条任务把机器人学通：G2 看见桌上的物块，知道自己在哪，走到桌前，抓起来放进盒子。你将先跟踪信号如何穿过机器人，再动手检验哪一种预测或反馈真正改变了动作。
 
-**课程地图**（先给你看长什么样，再逐关解锁）：
+![课程沿感觉、状态估计、技能选择和身体执行组织](../类脑导航复现/figures_g2/control-loop.svg)
 
-| 关卡 | 主题 | 产出 | 预计用时 |
-|---|---|---|---|
-| 0 | 连接 GPUFree：为什么重活放云端 | 连通测试 + env.sh 铁律 | ~5 分钟 |
-| 1 | 复习：G2 的身体（底盘/机械臂/夹爪） | FK/IK 概念自测 | ~10 分钟 |
-| 2 | 复习：感知（相机 + 激光雷达） | YOLO 与建图自测 | ~10 分钟 |
-| 3 | 复习：规划（底盘 A* / 机械臂采样） | 全局-局部-跟踪自测 | ~10 分钟 |
-| 4 | 重点：VLM 接入与 Prompt 工程（第 13 章） | 云端跑一次语义导航 | ~25 分钟（含云端） |
-| 5 | 重点：VLA 模型部署（第 14 章） | 云端跑 π0.5 抓红块入盒 | ~30 分钟（含编译） |
-| 6 | 扩展·类脑：CANN 认知地图导航（吴思组 band→grid） | 本地跑路径积分 + 路标校正 + 回家任务 | ~15 分钟（纯本地） |
+| 关卡 | 位置与产出 | 运行环境 |
+|---|---|---|
+| 0 配置 | 辨认本地内核与云端实例，完成 H0 环境预检 | 本地测验，H0 走 GPUFree |
+| 1 身体 | 关节、末端位姿与 FK / IK | 本地 |
+| 2 感知 | 从传感器观测到几何和语义 | 本地 |
+| 3 规划 | 区分规划、跟踪和执行反馈 | 本地 |
+| 4 语义导航 | 读观察板，验收 H1 的决策与到达 | 本地测验，H1 走 GPUFree |
+| 5 抓放 | 跟踪动作块，验收 H2 的物块入盒 | 本地测验，H2 走 GPUFree |
+| 6 类脑定位 | 用 H3 对照路标校正与群体编码 | 本地 CPU |
+| 7 类脑操作 | 用 H4 对照主动观察、抓取适应、技能门控和后果预测 | 本地 CPU |
 
-### 断点续学怎么用（重要）
+### 第一次开课
 
-这份 notebook 设计成**可以分好几天学**：
+在学习仓库根目录运行 `./letsgolearn.sh`。首次会配置本地 Python 环境，浏览器会打开本 Notebook，并使用 **Python (Hello G2)** 内核。只准备环境时运行 `./setup.sh`。详见[课程配置与使用指南](../课程使用指南.md)。
 
-- 所有测验和实操的通过记录都存在本目录 `progress.json`，**关掉重开不丢**；
-- 内核重启后，只需要重跑两格：配置格 + 工具函数格，然后直接跳到你没学完的地方；
-- 已经通过的题和实操，再运行对应格会自动提示"之前已通过，跳过"，**不会重来一遍**；
-- 云端实操（H0/H1/H2）的结果会存到 `outputs_ch13/`、`outputs_ch14/`，下次直接读本地结果，不重复占用云端算力；
-- 想强制重跑某个实操：先删除 `progress.json` 里对应键，或直接删掉对应 outputs 目录再跑。
+运行最上面的初始化格，检查 Python 路径和进度目录。第 6、7 关本地运行，类脑图表和练习脚本来自仓库的同级目录。
 
+### 打怪与断点续学
+
+- 从任一关读起。在答题格填 `ANSWER` 并执行。每个实操格标明解锁条件。GPUFree 实操为独立路线。
+- 重启内核后，执行一次下方初始化，再打开断点处的答题格或实操格。初始化打印各关已完成题数。无需执行前面的题目。
+- 实操默认 `ACTION = "view"`，只看已验收结果。`run` 启动或接续同设置；云端 `fetch` 只取回同一次任务；`retry` 新开一轮，原证据保留。
+- 通过记录和日志落在 Notebook 目录的 `.onramp/`。旧版 `progress.json` 的测验记录可继续使用。测验复习设 `REVIEW = True`。
+- 云端运行需要显式选 `run` 或 `retry`。第一次可直接从第 6 关开始本地练习。
+
+[配套图解教程](../类脑导航复现/G2类脑控制教程.md)
 """)
 
-md("""## 第 0 关：先连上 GPUFree
+code("""# 初始化（打开 Notebook 或重启内核后运行）
+import os
+import sys
+from pathlib import Path
 
-我们的学习姿势是 **Mac 本地操作 + 云端 GPU 干活**：本地不装 Isaac Sim、CUDA、ROS，也不装串流客户端；开一台 GPUFree 实例，镜像里仿真环境、ROS、模型权重都预装好，开机即用，自带网页桌面能看画面。
+root = Path.cwd().resolve()
+onramp_dir = next((p for p in (root, root / "hello-robot-onramp") if (p / "onramp.py").is_file()), None)
+if onramp_dir is None:
+    raise FileNotFoundError("请从学习仓库根目录或 hello-robot-onramp/ 启动 Jupyter。")
+if str(onramp_dir) not in sys.path:
+    sys.path.insert(0, str(onramp_dir))
+from onramp import Cloud, Course, cloud_lab, local_lab, read_json, show
 
-连上之后有一条铁律（后面每个实验都用得到）：**每个新终端先进入项目目录并 `source env.sh`**，它会准备好环境变量（比如资产与渲染配置 `$HELLO_ROBOT_KIT_ARGS`），不 source 会踩一堆"找不到模块/资产"的坑。另外云平台镜像里的命令和教程里本地部署的命令不完全一样，跟教程时先确认自己用的是哪一套。
-
-先在下面的配置格里填你的云端信息（**不要把这个文件连着真实地址提交到公开仓库**）。""")
-
-code("""# ⚙️ 配置：把云端地址和 SSH 端口填在这里（只存在你本机，别提交）
-CLOUD_HOST = "<填你的云端地址>"      # 例如课程控制台给出的主机地址
-CLOUD_PORT = "<填你的SSH端口>"
-CLOUD_USER = "root"
-REMOTE_PROJECT = "/root/hello-robot"
-
-# 测验与实操共用的进度文件
-PROGRESS_FILE = "progress.json"
-print("配置完成：", CLOUD_USER + "@" + CLOUD_HOST + ":" + CLOUD_PORT)
+CLOUD = Cloud(
+    host=os.getenv("HELLO_ROBOT_SSH_HOST", ""),   # 课程 SSH 主机/别名由本地环境提供
+    port=os.getenv("HELLO_ROBOT_SSH_PORT", ""),   # 课程 SSH 端口由本地环境提供
+    user=os.getenv("HELLO_ROBOT_SSH_USER", "root"),
+    project=os.getenv("HELLO_ROBOT_PROJECT", "/root/hello-robot"),
+    data=os.getenv("HELLO_ROBOT_DATA", "/root/gpufree-data/hello-robot"),
+    isaac_python=os.getenv("HELLO_ROBOT_ISAAC_PYTHON", "/root/isaacsim/python.sh"),
+)
+REVIEW = False
+course = Course(onramp_dir, read_json(onramp_dir / "questions.json"))
+print("Python", sys.executable)
+print("进度目录", course.state)
+LEVELS = [
+    (0, '配置与预检', ('q0_env', 'q0_plat'), 'H0_connect'),
+    (1, '机器人身体', ('q1_dof', 'q1_fkik'), None),
+    (2, '传感与建图', ('q2_sensor', 'q2_map'), None),
+    (3, '规划与控制', ('q3_layers', 'q3_rrt'), None),
+    (4, '语义导航', ('q4_autoreg', 'q4_prompt', 'q4_token'), 'H1_vlm_nav'),
+    (5, 'π0.5 抓放', ('q5_vla', 'q5_pi0', 'q5_loop'), 'H2_vla_pi05'),
+    (6, '路径积分', ('q6_ring_readout', 'q6_cue_control'), 'H3_cann_nav'),
+    (7, '类脑操作闭环', ('q7_control', 'q7_error'), 'H4_brain_control'),
+]
+course.progress(LEVELS)
 """)
 
-code("""# —— 工具函数（运行一次即可）——
-import json, os, shlex, subprocess, socket, time, sys
+md("""## 第 0 关 · 配置本地与云端
 
-def _load_progress():
-    if os.path.exists(PROGRESS_FILE):
-        return json.load(open(PROGRESS_FILE))
-    return {"quiz": {}, "handson": {}}
+**全局位置**　工具链把你的交互内核与远端 G2 仿真进程连起来。H0 验收连接和依赖路径。
 
-def _save_progress(p):
-    json.dump(p, open(PROGRESS_FILE, "w"), ensure_ascii=False, indent=1)
+**先备知识**　SSH 是本机发出的远程命令。`env.sh` 设置项目所需的仿真资产和环境变量。
 
-PROGRESS = _load_progress()
+**核心思想**　本机负责阅读、测验和证据留档；课程云主机负责运行 Isaac Sim 与模型。
 
-def ssh_cmd(remote_cmd):
-    return ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
-            "-p", CLOUD_PORT, f"{CLOUD_USER}@{CLOUD_HOST}", remote_cmd]
+**环境与开跑检查**　先执行上方初始化。云端路线再启动课程镜像，并用课程控制台给出的主机、SSH 端口和密钥从终端登录一次。核对主机指纹。
 
-def run_remote(remote_cmd, timeout=600, quiet=False):
-    r = subprocess.run(ssh_cmd(remote_cmd), capture_output=True, text=True, timeout=timeout)
-    if not quiet:
-        print(r.stdout[-2000:])
-        if r.stderr.strip():
-            print("[stderr]", r.stderr[-800:])
-    return r
+课程镜像预装 Isaac Sim、ROS 2 和模型资源，部署命令随版本而异。每个远端仿真终端先进入项目目录，再 `source env.sh`。初始化默认路径按 GPUFree 镜像填写，`project`、`data`、`isaac_python` 对应项目、模型数据、Isaac 的 Python 启动器。
 
-def pull(remote_path, local_path):
-    r = subprocess.run(["scp", "-q", "-P", CLOUD_PORT,
-                        f"{CLOUD_USER}@{CLOUD_HOST}:{remote_path}", local_path],
-                       capture_output=True, text=True, timeout=300)
-    if r.returncode != 0:
-        raise RuntimeError("scp 失败：" + r.stderr[-300:])
-    print("已取回 ->", local_path)
+### H0 · 环境预检
 
-def quiz(qid, answer):
-    if PROGRESS["quiz"].get(qid):
-        print(f"✅ {qid} 之前已通过（断点续学），跳过本格")
-        return
-    q = QUIZ[qid]
-    ans = answer if isinstance(answer, (list, tuple, set)) else [answer]
-    ans = sorted(str(a).strip().upper() for a in ans)
-    if ans == sorted(q["correct"]):
-        PROGRESS["quiz"][qid] = True
-        _save_progress(PROGRESS)
-        print("✅ 答对了：" + q.get("why", ""))
-    else:
-        print("❌ 不对。提示：" + q["hint"])
-        raise AssertionError("这题还没过，改一改再运行本格")
+在启动 Jupyter 前，从本机终端导出 `HELLO_ROBOT_SSH_HOST`、`HELLO_ROBOT_SSH_PORT`，再运行初始化。下方把 `ACTION` 改成 `run`。预期看到 SSH、GPU、`env.sh` 和 Isaac Python 都通过。换实例后执行 `retry`。分享课件时使用干净工作副本生成的课程版本，个人连接配置和运行记录保存在本地。""")
 
-def gate(*qids):
-    missing = [q for q in qids if not PROGRESS["quiz"].get(q)]
-    if missing:
-        raise AssertionError(f"还有测验没过：{missing}。回去把题答对再来跑实操。")
+code("""ACTION = "view"
+show(cloud_lab(course, CLOUD, "H0_connect", ACTION))""")
 
-def handson_done(hid):
-    if PROGRESS["handson"].get(hid):
-        print(f"✅ {hid} 之前已通过（断点续学），跳过")
-        return True
-    PROGRESS["handson"][hid] = True
-    _save_progress(PROGRESS)
-    print("🎉 本关实操通过，进度已记录。")
+question('q0_env')
 
-def require_config():
-    if CLOUD_HOST.startswith("<") or CLOUD_PORT.startswith("<"):
-        raise AssertionError("先在上面的配置格填好云端地址和端口")
+question('q0_plat')
 
-def skip_if_done(hid, note=""):
-    # 断点续学：已完成就返回 True，调用方应直接跳过
-    if PROGRESS["handson"].get(hid):
-        print(f"✅ {hid} 之前已通过（断点续学），本次跳过。{note}")
-        return True
-    return False
-print("工具函数就绪。当前已通过：", PROGRESS)
-""")
-
-md("""### 实操 H0：连通测试（必做）
-
-跑通三件事才算过：能 ssh 上去、能看到 GPU、项目目录在。""")
-
-code("""if not skip_if_done("H0_connect"):
-    require_config()
-    r = run_remote("hostname; nvidia-smi -L; ls /root/hello-robot/env.sh && echo OK_ENV", timeout=60)
-    assert "NVIDIA" in r.stdout, "没看到 GPU？检查实例状态"
-    assert "OK_ENV" in r.stdout, "没找到 /root/hello-robot/env.sh，检查项目目录"
-    handson_done("H0_connect")
-""")
-
-md("""### 测验 Q0：环境与铁律（单选 + 多选，答对才能继续）""")
-
-code("""QUIZ = {}  # 题库（先初始化，后面各关继续往里加）
-QUIZ["q0_env"] = {
-    "type": "单选",
-    "correct": ["B"],
-    "hint": "回忆：env.sh 负责什么？HELLLO_ROBOT_KIT_ARGS 是什么？",
-    "why": "env.sh 准备仿真运行需要的环境变量，不 source 直接跑会出各种怪问题。",
-}
-print("Q0-1（单选）在一个新的仿真终端里，第一件事应该是：")
-print("A. 直接运行 /root/isaacsim/python.sh 跑示例")
-print("B. cd /root/hello-robot && source env.sh")
-print("C. 先重启 Isaac Sim")
-print("D. 先 pip install ultralytics")
-""")
-
-code('ANSWER = "B"\nquiz("q0_env", ANSWER)')
-
-code("""QUIZ["q0_plat"] = {
-    "type": "多选",
-    "correct": ["A", "C"],
-    "hint": "云平台镜像和本地自部署的差别在哪？",
-    "why": "云平台命令与本地教程命令不完全一样；GPUFree 镜像预装环境、ROS 和模型权重，开机即用。",
-}
-print("Q0-2（多选）关于 GPUFree 云平台，正确的说法是：")
-print("A. 镜像里已预装 Isaac Sim、ROS、模型权重")
-print("B. 命令和本地自部署教程完全一样，可以照抄")
-print("C. 自带网页桌面可以看仿真画面")
-print("D. 必须先在 Mac 本地装好 CUDA 才能用")
-""")
-
-code('ANSWER = ["A", "C"]\nquiz("q0_plat", ANSWER)')
-
-# ============ 1 复习：身体 ============
 md("""## 第 1 关（复习）：G2 的身体——底盘、机械臂、夹爪
+
+**全局位置**　身体层。状态估计和策略最终都要通过底盘、关节和夹爪改变环境。
+
+**先备知识**　向量可表示位置，关节角可当作本体感觉的读数。位姿同时包含位置与朝向。
+
+**核心思想**　正运动学回答手现在在哪，逆运动学给出到达目标位姿的候选关节角。
+
+**环境与开跑检查**　本地阅读与测验。先运行初始化，并能看到下方课程实录的轨迹和机械臂图。
 
 先把"硬件"认一遍，后面 VLA 控制的就是这具身体。
 
@@ -210,35 +147,19 @@ md("""## 第 1 关（复习）：G2 的身体——底盘、机械臂、夹爪
 ![pickplace](media/recap1-pickplace.jpg)
 """)
 
-code("""QUIZ["q1_dof"] = {
-    "type": "单选",
-    "correct": ["C"],
-    "hint": "想想第 5 章：控制器的输入是几个数？",
-    "why": "每条机械臂 7 个旋转关节，即 7 个自由度。",
-}
-print("Q1-1（单选）G2 每条机械臂有几个自由度？")
-print("A. 4    B. 6    C. 7    D. 14")
-""")
+question('q1_dof')
 
-code('ANSWER = "C"\nquiz("q1_dof", ANSWER)')
+question('q1_fkik')
 
-code("""QUIZ["q1_fkik"] = {
-    "type": "多选",
-    "correct": ["A", "D"],
-    "hint": "哪个方向是 FK？哪个方向是 IK？别把两个词记反。",
-    "why": "FK 从关节角推末端位姿；IK 从末端目标反推关节角。",
-}
-print("Q1-2（多选）下列说法正确的是：")
-print("A. 正运动学 FK：已知各关节角，求末端执行器位姿")
-print("B. 正运动学 FK：已知末端位姿，求各关节角")
-print("C. 逆运动学 IK：已知各关节角，求末端位姿")
-print("D. 逆运动学 IK：已知末端目标位姿，求各关节角")
-""")
-
-code('ANSWER = ["A", "D"]\nquiz("q1_fkik", ANSWER)')
-
-# ============ 2 复习：感知 ============
 md("""## 第 2 关（复习）：感知——相机管"是什么"，雷达管"有多远"
+
+**全局位置**　感觉层。相机、激光雷达把环境变成后面的定位和抓取可用的证据。
+
+**先备知识**　分清像素、米与坐标系。深度和相机内参可把像素投回 3D 点。
+
+**核心思想**　语义识别与距离测量各有噪声，融合前先对齐观测时间和坐标系。
+
+**环境与开跑检查**　本地阅读与测验。初始化后先对照 YOLO 检测和点云/栅格配图。
 
 两类传感器互补：**相机**被动看颜色和纹理，擅长语义（这是什么、在画面哪里），但单张图没有距离，像素到米要靠相机模型和深度；**激光雷达**主动打激光测飞行时间，给三维点云（XYZI），擅长几何（墙在哪、离多远），但分不清物体类别。G2 选 3D LiDAR，是因为高精度三维建图、远距离精确避障、全天候稳定这些需求下，它的空间分辨率和测距精度是毫米波和超声波比不了的。
 
@@ -257,35 +178,19 @@ md("""## 第 2 关（复习）：感知——相机管"是什么"，雷达管"�
 ![rviz](media/recap2-rviz.png)
 """)
 
-code("""QUIZ["q2_sensor"] = {
-    "type": "单选",
-    "correct": ["B"],
-    "hint": "谁给语义，谁给几何？",
-    "why": "相机管语义，激光雷达管几何。",
-}
-print("Q2-1（单选）想知道「这个物体是什么类别」，主要靠：")
-print("A. 激光雷达    B. 相机    C. 超声波    D. 里程计")
-""")
+question('q2_sensor')
 
-code('ANSWER = "B"\nquiz("q2_sensor", ANSWER)')
+question('q2_map')
 
-code("""QUIZ["q2_map"] = {
-    "type": "多选",
-    "correct": ["A", "C"],
-    "hint": "射线沿途和终点分别记什么证据？",
-    "why": "Bresenham 射线沿途格记自由，终点格记占据，log-odds 累加。",
-}
-print("Q2-2（多选）关于 2D 占据栅格建图，正确的是：")
-print("A. 激光射线沿途经过的栅格更可能是自由空间")
-print("B. 激光射线沿途经过的栅格更可能是占据")
-print("C. 射线终点所在栅格更可能被占据")
-print("D. 每个栅格只记录 0 或 1，不累计证据")
-""")
-
-code('ANSWER = ["A", "C"]\nquiz("q2_map", ANSWER)')
-
-# ============ 3 复习：规划 ============
 md("""## 第 3 关（复习）：规划——找路、磨平、加时间、闭环跟着走
+
+**全局位置**　从目标状态到运动。规划器为底盘与手臂找可执行的候选路径。
+
+**先备知识**　位姿、障碍和关节限位。机械臂规划可在关节构型空间找通路。
+
+**核心思想**　先找路，再给轨迹加时间，最后用反馈持续修正误差。
+
+**环境与开跑检查**　本地阅读与测验。先看 RViz 中路径和规划场景的配图。
 
 **底盘规划**：全局 A* 在占据栅格上搜长期路线（加 octile 启发比 Dijkstra 快）；A* 的栅格折线不能直接跟踪，要经过视线捷径化 → Chaikin 平滑 → 等距重采样 → 航向生成；局部规划只管眼前 3 m 窗口，每 0.4 s 重算，动态障碍来了就局部绕行，绕完回全局线；跟踪控制器看前视点输出速度。全局慢、局部中、跟踪快，分层频率。我们实跑 83 s 到达，中途日志"检测到障碍，正在稳定绕行"：
 
@@ -298,38 +203,19 @@ md("""## 第 3 关（复习）：规划——找路、磨平、加时间、闭�
 两边骨架是同一副：找路 → 优化 → 加时间 → 闭环跟踪 → 出错恢复，只是底盘在二维格子上搜、机械臂在七维空间里采样。
 """)
 
-code("""QUIZ["q3_layers"] = {
-    "type": "多选",
-    "correct": ["A", "B", "D"],
-    "hint": "全局管长远方向，局部管眼前绕障，跟踪管速度输出。",
-    "why": "三层分工不同、频率不同，合起来才是完整导航。",
-}
-print("Q3-1（多选）关于底盘导航分层，正确的是：")
-print("A. 全局规划器在整张地图上生成长期参考路线")
-print("B. 局部规划器只关注机器人附近的滚动窗口，处理动态障碍")
-print("C. 局部规划器每次都重新做全图 A* 搜索")
-print("D. 跟踪控制器根据误差输出速度指令 (vx, vy, ωz)")
-""")
+question('q3_layers')
 
-code('ANSWER = ["A", "B", "D"]\nquiz("q3_layers", ANSWER)')
+question('q3_rrt')
 
-code("""QUIZ["q3_rrt"] = {
-    "type": "单选",
-    "correct": ["C"],
-    "hint": "七个关节切格子会怎样？",
-    "why": "高维 C 空间栅格爆炸（维数灾难），采样规划不画完整地图。",
-}
-print("Q3-2（单选）机械臂规划为什么主要用 RRT-Connect 这类采样方法？")
-print("A. 因为 A* 不能处理旋转关节")
-print("B. 因为采样方法一定找到最短路径")
-print("C. 因为七维关节空间做栅格搜索会维数爆炸")
-print("D. 因为 RRT 不需要碰撞检查")
-""")
-
-code('ANSWER = "C"\nquiz("q3_rrt", ANSWER)')
-
-# ============ 4 重点：VLM ============
 md("""## 第 4 关（重点）：VLM 接入与 Prompt 工程（第 13 章）
+
+**全局位置**　任务决策层。第 13 章连通相机检测、VLM 目标选择和 Nav2 到达。
+
+**先备知识**　区分视觉证据、目标身份、地图坐标和实际到达。了解 JSON 字段和值。
+
+**核心思想**　VLM 从候选目标中选择，程序用感知和规划结果约束它的建议。
+
+**环境与开跑检查**　本地先读观察板。H1 需 H0 通过、GPUFree 课程模型路径可用，并在云端另一终端启动本章 Nav2。
 
 从这章开始给机器人"灵魂"——让它能用语言理解任务、用眼睛确认世界。
 
@@ -358,99 +244,33 @@ md("""## 第 4 关（重点）：VLM 接入与 Prompt 工程（第 13 章）
 ![nav](media/ch13-rviz.png)
 """)
 
-code("""QUIZ["q4_autoreg"] = {
-    "type": "单选",
-    "correct": ["A"],
-    "hint": "自回归模型按什么顺序生成？",
-    "why": "逐步根据前文预测下一个 token。",
-}
-print("Q4-1（单选）自回归大语言模型的生成方式是：")
-print("A. 根据已有 token 逐个预测下一个 token")
-print("B. 一次性同时输出整句话")
-print("C. 从数据库里检索完整答案")
-print("D. 随机采样词语拼接")
-""")
+question('q4_autoreg')
 
-code('ANSWER = "A"\nquiz("q4_autoreg", ANSWER)')
+question('q4_prompt')
 
-code("""QUIZ["q4_prompt"] = {
-    "type": "多选",
-    "correct": ["A", "B", "D"],
-    "hint": "模型输出可以直接当指令执行吗？",
-    "why": "好 Prompt 要规定角色格式、喂外部事实，并由程序校验输出。",
-}
-print("Q4-2（多选）面向机器人的 Prompt 工程，正确的做法是：")
-print("A. 系统提示词规定角色、输出格式和禁止事项")
-print("B. 把检测摘要等外部事实提供给模型")
-print("C. 模型输出直接下发给底盘执行，不需要校验")
-print("D. 程序解析并校验模型输出，非法值拒绝执行")
-""")
+question('q4_token')
 
-code('ANSWER = ["A", "B", "D"]\nquiz("q4_prompt", ANSWER)')
+md("""### H1 · 跑一次语义导航
 
-code("""QUIZ["q4_token"] = {
-    "type": "单选",
-    "correct": ["C"],
-    "hint": "图像怎么变成模型能读的东西？",
-    "why": "图像切 patch → 视觉编码器 → 视觉 token → 投影进语言模型。",
-}
-print("Q4-3（单选）多模态模型里「视觉 token」来自：")
-print("A. 把图片文件名分词")
-print("B. 把每个像素当做一个文字 token")
-print("C. 图像切成 patch，经视觉编码器映射为视觉向量")
-print("D. 直接把 JPEG 二进制喂给语言模型")
-""")
+解锁条件为 H0 和第 4 关三题。根据 [GPUFree 使用指南第 13 章](https://github.com/datawhalechina/hello-robot/blob/main/使用指南.md) 在课程实例启动 Nav2。`bash code/code_chapter13/run_nav2.sh` 需要保持运行。镜像路径与默认配置不同时，先对照指南。
 
-code('ANSWER = "C"\nquiz("q4_token", ANSWER)')
+选择 `TARGET`，让 `INSTRUCTION` 与颜色一致。验证同时要求模型选对颜色、Nav2 日志记录到达、观察板可读取。Notebook 取回本轮相机观察板和决策文件，断网也可用 `view` 看。实时画面在 GPUFree 网页桌面，按指南从桌面终端以图形模式运行。运行途中关了内核，回到同一实例和同一设置用 `fetch`。""")
 
-md("""### 实操 H1：云端跑一次语义导航（第 13 章）
+code("""ACTION = "view"
+TARGET = "blue"
+INSTRUCTION = "请导航到蓝色物体"
+if ACTION == "view" or course.gate("H0_connect", "q4_autoreg", "q4_prompt", "q4_token"):
+    show(cloud_lab(course, CLOUD, "H1_vlm_nav", ACTION, target=TARGET, instruction=INSTRUCTION))""")
 
-在云端跑一次 `demo_vlm_navigation.py`：机器人扫描找到候选目标，Qwen3-VL 选一个，Nav2 导航过去。默认指令是"请导航到红色物体"，你可以改成自己喜欢的。跑完验证：`vlm_decision.json` 能解析、目标颜色合法。整个过程约 2 分钟（模型加载要一会）。""")
-
-code("""gate("q0_env", "q0_plat", "q4_autoreg", "q4_prompt", "q4_token")
-os.makedirs("outputs_ch13", exist_ok=True)
-
-INSTRUCTION = "请导航到红色物体"   # 可以改成 蓝色 / 黄色
-
-if skip_if_done("H1_vlm_nav", "结果已存在 outputs_ch13/，直接看下一格"):
-    pass
-else:
-    require_config()
-    cmd = (
-        f"cd {REMOTE_PROJECT} && source env.sh && "
-        f"/root/isaacsim/python.sh code/code_chapter13/demo_vlm_navigation.py "
-        f"--instruction \\"{INSTRUCTION}\\" "
-        f"--vlm-model /root/gpufree-data/hello-robot/chapter13/Qwen3-VL-4B-Instruct "
-        f"--yolo-model /root/gpufree-data/hello-robot/chapter13/yolov8l-world.pt "
-        f"--vlm-python /root/hello-robot/.runtime/qwen3-vl/bin/python"
-    )
-    r = run_remote(cmd, timeout=600)
-    assert "success=True" in r.stdout or "success': True" in r.stdout, "导航未成功？看上面的日志找原因"
-    open("outputs_ch13/run.log", "w").write(r.stdout)
-""")
-
-code("""# 校验决策文件并取回观察板（断点：本地有结果直接用）
-decision_path = "outputs_ch13/vlm_decision.json"
-if os.path.exists(decision_path):
-    decision = json.load(open(decision_path))
-    print("读取本地结果（断点续学）：", decision)
-else:
-    r = run_remote("cat " + REMOTE_PROJECT + "/code/code_chapter13/outputs/vlm_decision.json", timeout=60, quiet=True)
-    decision = json.loads(r.stdout)
-    json.dump(decision, open(decision_path, "w"), ensure_ascii=False)
-    print("VLM 决策：", decision)
-assert decision["target"] in ("red", "blue", "yellow"), f"决策目标非法：{decision}"
-
-if not os.path.exists("outputs_ch13/target_observation_board.jpg"):
-    pull(REMOTE_PROJECT + "/code/code_chapter13/outputs/target_observation_board.jpg",
-         "outputs_ch13/target_observation_board.jpg")
-from IPython.display import Image as IPyImage, display
-display(IPyImage("outputs_ch13/target_observation_board.jpg"))
-handson_done("H1_vlm_nav")
-""")
-
-# ============ 5 重点：VLA ============
 md("""## 第 5 关（重点）：VLA 模型部署（第 14 章）
+
+**全局位置**　移动操作执行层。第 14 章将观察和任务指令变成双臂与夹爪的动作块。
+
+**先备知识**　关节角单位、动作的绝对目标与增量、夹爪符号、反馈回路。区分仿真中的入盒判定和推理进程正常退出。
+
+**核心思想**　执行一段候选动作后重新采图并读状态，任务完成由物块实际位置判定。
+
+**环境与开跑检查**　本地先读图与答题。H2 需 H0 通过和远端 π0.5 checkpoint、配套归一化、OpenPI 解释器及云端数据盘。
 
 VLM 是"看图说话"，VLA 是"看图动手"：输入同样是图像 + 语言（再加机器人自身状态），输出从一串文字变成一段**关节动作**。这一章也是我觉得最有用的一章——它把前面所有模块串成了一个会自己干活的机器人。
 
@@ -491,355 +311,117 @@ G2 实际受控是 16 维（双臂 14 + 双夹爪 2），模型内部统一动�
 ![gif](media/ch14-pi05.gif)
 """)
 
-code("""QUIZ["q5_vla"] = {
-    "type": "单选",
-    "correct": ["B"],
-    "hint": "VLA 的 A 代表什么？输出从什么变成什么？",
-    "why": "VLM 输出文字，VLA 输出机器人动作。",
-}
-print("Q5-1（单选）VLA 与 VLM 的核心区别是：")
-print("A. VLA 只能处理图像，不能处理文字")
-print("B. VLA 输出机器人动作，VLM 输出文本")
-print("C. VLA 不需要视觉输入")
-print("D. VLA 一定比 VLM 参数少")
-""")
+question('q5_vla')
 
-code('ANSWER = "B"\nquiz("q5_vla", ANSWER)')
+question('q5_pi0')
 
-code("""QUIZ["q5_pi0"] = {
-    "type": "多选",
-    "correct": ["A", "B", "D"],
-    "hint": "π0 怎么解决「动作多解取平均」的问题？",
-    "why": "π0 = VLM 主干 + 动作专家 + flow matching 一次生成动作块。",
-}
-print("Q5-2（多选）关于 π0 的结构，正确的是：")
-print("A. 用预训练 VLM 处理图像和语言")
-print("B. 另加动作专家生成连续动作块")
-print("C. 把动作分箱成文字 token 逐个生成")
-print("D. 用 flow matching 表达条件动作分布，避免两种抓法取平均")
-""")
+question('q5_loop')
 
-code('ANSWER = ["A", "B", "D"]\nquiz("q5_pi0", ANSWER)')
+md("""### H2 · π0.5 单物块入盒
 
-code("""QUIZ["q5_loop"] = {
-    "type": "多选",
-    "correct": ["A", "C"],
-    "hint": "模型输出能直接播完吗？归一化能随便换吗？",
-    "why": "动作块执行一段要重新观察重规划；归一化必须与 checkpoint 配套。",
-}
-print("Q5-3（多选）VLA 部署时正确的是：")
-print("A. 模型输出的是候选动作块，执行一段后要重新观察和规划")
-print("B. 归一化统计可以随意更换，不影响结果")
-print("C. 关节限位裁剪和夹爪符号转换是执行前必须做的安全处理")
-print("D. 行为克隆不存在分布偏移问题")
-""")
+解锁条件为 H0 和第 5 关三题。对照 [GPUFree 使用指南第 14 章](https://github.com/datawhalechina/hello-robot/blob/main/使用指南.md) 核对 `openpi/.venv/bin/python`、`deployment/openpi_env.sh`、checkpoint 的 `9999` 目录与数据盘。用独立课程实例运行，并确认 8000 端口空闲。进程会记录本轮服务与推理日志。
 
-code('ANSWER = ["A", "C"]\nquiz("q5_loop", ANSWER)')
+第 4 次打卡记录了红块达到重规划上限、绿块入盒。下面默认先学绿块，可改 `TARGET = "red"` 做颜色对照。只有日志明确记录指定颜色入盒，才点亮实操。Notebook 展示课内实录动图。本轮默认后台运行，取回推理与服务日志。看实时动作时，在 GPUFree 网页桌面按同章指南以图形模式启动仿真。首次编译较慢，中断后用 `fetch` 取回同一轮。""")
 
-md("""### 实操 H2：云端跑 π0.5 抓红块入盒（第 14 章）
+code("""ACTION = "view"
+TARGET = "green"
+if ACTION == "view" or course.gate("H0_connect", "q5_vla", "q5_pi0", "q5_loop"):
+    show(cloud_lab(course, CLOUD, "H2_vla_pi05", ACTION, target=TARGET))""")
 
-分两步：先在云端起 π0.5 策略服务（监听 8000 端口），再跑推理客户端抓红块。首次运行模型要编译，可能要多等几分钟；看日志出现 `[完成]` 才算过。""")
+md("""## 第 6 关 · 群体编码、路径积分与路标
 
-code("""gate("q5_vla", "q5_pi0", "q5_loop")
-import time
+**全局位置**　状态估计层。在地图里估计自己在哪里，位姿候选交给原有导航模块。
 
-# 1) 在云端启动 π0.5 策略服务（后台保持）
-server_cmd = ssh_cmd(
-    "cd " + REMOTE_PROJECT + "/code/code_chapter14 && "
-    "source ../../deployment/openpi_env.sh && "
-    "export OPENPI_DATA_HOME=/root/gpufree-data/hello-robot/shared/openpi && "
-    "openpi/.venv/bin/python serve_model.py --model finetuned "
-    "--checkpoint /root/gpufree-data/hello-robot/chapter14/checkpoints/pi05_g2_color_blocks/color_blocks_lora_v1/9999 "
-    "--port 8000 > /tmp/onramp_ch14_server.log 2>&1"
-)
-server_proc = subprocess.Popen(server_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-print("服务启动中（PID", server_proc.pid, "），等待 8000 端口监听...")
-for _ in range(60):
-    r = run_remote("ss -ltn | grep 8000 || true", timeout=30, quiet=True)
-    if "8000" in r.stdout:
-        break
-    time.sleep(5)
-else:
-    raise RuntimeError("服务 5 分钟还没起来，看 /tmp/onramp_ch14_server.log")
-print("服务已监听。")
-""")
+**先备知识**　位置、速度和时间步。活动峰是群体中响应最高的一片区域，读出相当于从这片活动估位置。
 
-code("""# 2) 跑推理：只抓红块（首次编译较慢，耐心等日志）
-os.makedirs("outputs_ch14", exist_ok=True)
-if skip_if_done("H2_vla_pi05", "结果已存在 outputs_ch14/，直接进收尾格"):
-    pass
-else:
-    cmd = (
-        f"cd {REMOTE_PROJECT} && source env.sh && "
-        f"/root/isaacsim/python.sh code/code_chapter14/run_inference.py "
-        f"--host 127.0.0.1 --port 8000 --target-color red"
-    )
-    r = run_remote(cmd, timeout=1800)
-    assert "[完成]" in r.stdout, "未完成？看上面的日志找原因（也可能达到最大重规划次数）"
-    open("outputs_ch14/inference.log", "w").write(r.stdout)
-""")
+**核心思想**　先根据速度更新位置，再用独立感觉线索修正。将环形编码和标量里程计置于同一输入下，分清表征与校正的贡献。
 
-code("""# 3) 收尾：关掉云端服务，记录进度
-try:
-    server_proc.terminate()
-except Exception:
-    pass
-run_remote("pkill -f 'serve_model[.]py' || true", timeout=30, quiet=True)
-handson_done("H2_vla_pi05")
-""")
+**环境与开跑检查**　本地 CPU。运行过初始化，且同一内核能导入 NumPy、Matplotlib。仿真轨迹由脚本生成。
 
-# ============ 6 扩展：CANN ============
-md("""## 第 6 关（扩展·类脑）：CANN 认知地图导航
+把沿通道的位置写成一圈首选位置单元。位置估计改变时，亮带会挪到邻近的单元。带噪速度积分让预测逐渐偏离，稀疏路标测量提供校正。图 C 展示预计位置如何由整个活动分布表达。这里用解析活动峰讲读出与校正，band–grid 研究出处见[历史 CANN 素材](../类脑导航复现/CANN复现与G2可行性.md)。
 
-这一关不用云端，在 notebook 里就能跑——它复现的是北京大学吴思老师组的**连续吸引子神经网络（CANN）路径积分**。
+![合成轨迹的位置、误差与活动峰](../类脑导航复现/figures_g2/localization/figure.png)
 
-**CANN 是什么**：一群神经元靠"局部兴奋、全局抑制"连成一个环或一片，活动会自发聚成一个鼓包（bump），鼓包的位置编码"智能体在哪"。速度信号进来时，鼓包沿环/片平移，这就是路径积分（path integration）——大脑在 GPS 信号全无时也能知道自己走了多远。
+读图顺序为绝对误差 B → 活动分布 C → 估计轨迹 A。B 的两条校正曲线重合。这个条件下线索降低漂移，环形编码和标量基线达到相同精度。留意单峰和周期边界，两个相距半圈的峰会让圆均值不稳定。""")
 
-**我们复现的结构**（Chu et al., NeurIPS 2025）：两条一维 band CANN 各自积分一个速度分量（x、y），外积成二维网格片解码二维位置。吴思组拆黑箱的发现是：band cells 才是速度积分的主力，grid cells 提供二维度量表征，两者是层级分工。
+question('q6_ring_readout')
 
-**为什么我们这个小实验里 CANN 没有"赢过"裸里程计**：闭合轨迹上，2% 的系统偏差自己抵消了，裸积分末端误差只有 0.08 m；CANN 的环量化（1 个神经元 ≈ 0.156 m）和相位取整反而带来抖动，平均误差 2.42 m。但加上**路标重观测校正**（类似回环）后，平均误差压到 1.57 m——CANN 的价值是**可校正、误差有界**，而不是单次积分精度。这正是第 8 章 DriftedOdometry + 回环那套结构的类脑版本。
+question('q6_cue_control')
 
-**一个诊断点**：我们的解码用圆周均值，只有 bump 是单峰时才可靠；bump 散了或多峰时解码会乱跳，运行后可以从快照里看出来。
-""")
+md("""### H3 · 做一次匹配输入的消融
 
-code("""# —— 类脑 CANN 路径积分（本关核心代码，本地运行，无需云端）——
-import numpy as np
-from PIL import Image, ImageDraw
-import os
+解锁条件为第 6 关两题。先用默认 `CUE_GAIN = 0.65` 运行，比较三种误差。再设为 `0.0` 运行，检查关闭观测注入后两条轨迹是否重合。默认验收要求校正有效且两种校正方法在相同输入下吻合。关闭校正的试验仍会保存图表。""")
 
-os.makedirs("outputs_cann", exist_ok=True)
-rng = np.random.default_rng(11)
+code("""ACTION = "view"
+CUE_GAIN = 0.65
+if ACTION == "view" or course.gate("q6_ring_readout", "q6_cue_control"):
+    show(local_lab(course, "H3_cann_nav", ACTION, cue_gain=CUE_GAIN))""")
 
-W = H = 20
-walls = set()
-for x in range(W):
-    walls.add((x, 0)); walls.add((x, H - 1))
-for y in range(H):
-    walls.add((0, y)); walls.add((W - 1, y))
-for y in range(1, 14):
-    if y != 7:
-        walls.add((6, y))
-for y in range(6, 19):
-    if y != 12:
-        walls.add((13, y))
-for x in range(6, 14):
-    if x != 10:
-        walls.add((x, 6))
-START = np.array([1.5, 1.5]); GOAL = np.array([18.5, 18.5])
-LANDMARKS = [START.copy(), np.array([9.5, 7.5]), np.array([13.5, 12.5]), GOAL.copy()]
+md("""## 第 7 关 · 主动观察、抓取适应与动作后果
 
-NR, SIG, A, B, TAU = 128, 4.0, 2.2, 0.35, 1.0
-_idx = np.arange(NR)
-_dij = np.minimum(np.abs(_idx[:, None] - _idx[None, :]), NR - np.abs(_idx[:, None] - _idx[None, :]))
-Wexc = A * np.exp(-(_dij ** 2) / (2 * SIG ** 2))
+**全局位置**　到桌前以后的感觉—动作闭环。把同一个抓取目标沿观察、控制、选择和经验预测逐层处理。
 
-def ring_step(u, phase, dt=0.1):
-    fu = np.maximum(u, 0.0)
-    u = u + (-u + (Wexc @ fu - B * fu.mean())) / TAU * dt
-    u = np.maximum(u, 0.0)
-    m = u.max()
-    if m > 1.0:
-        u = u / m
-    if phase != 0.0:
-        u = np.roll(u, int(round(phase)))
-    return u
+**先备知识**　用后验概率表示目标假设，用观测减预测得到有符号误差。关键量按试次记录，测量结果在发出动作之后出现。
 
-def bump1d(c, amp=1.0, sig=3.0):
-    d = np.minimum(np.abs(_idx - c), NR - np.abs(_idx - c))
-    return amp * np.exp(-(d ** 2) / (2 * sig ** 2))
+**核心思想**　遮挡时主动补观测；重复偏差用小幅前馈修正；让独立规则按证据选择观察、规划、执行或停止；用未见回合检验后果预测。
 
-def center1d(u):
-    ang = 2 * np.pi * _idx / NR
-    z = (u * np.exp(1j * ang)).sum() / (u.sum() + 1e-12)
-    return (np.angle(z) % (2 * np.pi)) / (2 * np.pi) * NR
+**环境与开跑检查**　本地 CPU，和第 6 关使用同一 Jupyter 内核。观察、抓取和接触都是合成数据，各图有可复跑的基线。
 
-wp = [START, np.array([9.5, 7.5]), np.array([13.5, 12.5]), GOAL, START]
-path = []
-for a, b in zip(wp[:-1], wp[1:]):
-    n = int(np.linalg.norm(b - a) / 0.05)
-    path += [a + (b - a) * k / n for k in range(n)]
-path = np.array(path)
-steps = len(path); dt = 0.1
-vel_true = np.vstack([np.diff(path, axis=0), [0, 0]]) / dt
-vel_meas = vel_true * 1.02 + rng.normal(0, 0.02, vel_true.shape)   # 2% 系统偏差 + 噪声
+| 关卡内的问题 | 神经科学的启发 | 对 G2 的含义 |
+|---|---|---|
+| 这一帧看不清怎么办 | 感觉取样随任务改变 | 请求另一合法视角，带时间戳校验检测，再给抓取姿态生成器 |
+| 手老是向同一方向偏怎么办 | 小脑相关感觉预测误差与到达适应 | 把小幅前馈修正加入末端参考，交给 IK/MoveIt 重新检查 |
+| 抓取请求现在能执行吗 | 基底节动作选择问题 | 在任务层决定补观察、重规划、执行或停止 |
+| 两个候选动作的后果一样吗 | 动作条件预测 | 预测候选短动作的位移，用反馈校验 |
 
-GAIN = NR / W
-# 可调旋钮：校正强度（1.0=硬重置到真值；0=不校正）与触发半径
-CORR_STRENGTH = 1.0
-LM_R = 0.9
-ux, uy = bump1d(START[0] * GAIN), bump1d(START[1] * GAIN)
-odo, hier, corr = [START.copy()], [START.copy()], [START.copy()]
-acc_x = acc_y = 0.0
-last_corr = {}
-snapshots = {}
-for k in range(steps):
-    odo.append(odo[-1] + vel_meas[k] * dt)
-    acc_x += vel_meas[k, 0] * dt * GAIN; acc_y += vel_meas[k, 1] * dt * GAIN
-    sx, sy = int(round(acc_x)), int(round(acc_y))
-    acc_x -= sx; acc_y -= sy
-    ux, uy = ring_step(ux, sx, dt), ring_step(uy, sy, dt)
-    px, py = center1d(ux) / GAIN, center1d(uy) / GAIN
-    hier.append(np.array([px, py]))
-    did = False
-    for li, lm in enumerate(LANDMARKS):
-        if np.linalg.norm(np.array([px, py]) - lm) < LM_R and k - last_corr.get(li, -1000) > 100:
-            ux = CORR_STRENGTH * bump1d(lm[0] * GAIN) + (1 - CORR_STRENGTH) * ux
-            uy = CORR_STRENGTH * bump1d(lm[1] * GAIN) + (1 - CORR_STRENGTH) * uy
-            last_corr[li] = k; did = True
-    corr.append(np.array([center1d(ux) / GAIN, center1d(uy) / GAIN]) if did
-                else corr[-1] + vel_meas[k] * dt)
-    if k in (steps // 4, steps // 2, 3 * steps // 4, steps - 1):
-        snapshots[k] = np.outer(uy, ux)
+![多视角增量证据](../类脑导航复现/figures_g2/observe/figure.png)
 
-odo, hier, corr = map(np.array, (odo, hier, corr))
-err = lambda a: np.linalg.norm(a[1:] - path, axis=1)
-e_odo, e_hier, e_corr = err(odo), err(hier), err(corr)
-print(f"末端误差  裸里程计={e_odo[-1]:.2f}  CANN={e_hier[-1]:.2f}  CANN+校正={e_corr[-1]:.2f}")
-print(f"平均误差  裸里程计={e_odo.mean():.2f}  CANN={e_hier.mean():.2f}  CANN+校正={e_corr.mean():.2f}")
+**图 7A · 先看横轴的取样顺序。** 同一帧重复出现，后验保持不变。第二视角若支持相同目标，后验约 0.90；若反对，约 0.36。数值来自指定的教学可靠率。
 
-# 回家任务
-p = GOAL.copy(); home = [p.copy()]
-u2x, u2y = bump1d(p[0] * GAIN), bump1d(p[1] * GAIN)
-CELL = 28
-for _ in range(1200):
-    v = START - p
-    d = np.linalg.norm(v)
-    if d < 0.1:
-        break
-    v = v / (d + 1e-9) * min(0.5, d)
-    nxt = p + v * dt
-    if (int(nxt[0]), int(nxt[1])) in walls:
-        cands = [p + np.array([v[1], -v[0]]) * dt, p + np.array([-v[1], v[0]]) * dt, p - v * dt]
-        ok = [c for c in cands if (int(c[0]), int(c[1])) not in walls]
-        nxt = min(ok, key=lambda c: np.linalg.norm(c - START)) if ok else p
-    p = nxt
-    u2x = ring_step(u2x, v[0] * dt * GAIN, dt)
-    u2y = ring_step(u2y, v[1] * dt * GAIN, dt)
-    home.append(p.copy())
-home = np.array(home)
-HOMING_OK = bool(np.linalg.norm(home[-1] - START) < 0.2)
-print(f"回家任务：{'成功' if HOMING_OK else '失败'}，{len(home)} 步")
+![抓取误差与动作补偿的试次关系](../类脑导航复现/figures_g2/reach/figure.png)
 
-def base_img():
-    img = Image.new("RGB", (W * CELL, H * CELL), (250, 250, 248))
-    dr = ImageDraw.Draw(img)
-    for (x, y) in walls:
-        dr.rectangle([x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL], fill=(40, 40, 45))
-    return img
+**图 7B · 对照第 25 试次。** 棕色区有负偏置，冻结组持续欠伸。学习组根据感觉预测误差逐次补偿，撤掉偏置的第一试仍伸得稍远。这提供了保留前馈调整的行为证据。实际 G2 的负载、夹持和相机标定均需分别验证。
 
-def draw_path(dr, pts, color, width=3):
-    for i in range(len(pts) - 1):
-        dr.line([pts[i][0] * CELL, pts[i][1] * CELL, pts[i + 1][0] * CELL, pts[i + 1][1] * CELL],
-                fill=color, width=width)
+技能选择和留出预测的图会随 H4 出现。建议把它们和[配套教程第 4–6 章](../类脑导航复现/G2类脑控制教程.md#ch4)一起读。""")
 
-img = base_img(); dr = ImageDraw.Draw(img)
-draw_path(dr, path, (60, 120, 220), 3)
-draw_path(dr, odo, (150, 150, 150), 2)
-draw_path(dr, hier, (220, 120, 60), 3)
-draw_path(dr, corr, (60, 170, 90), 2)
-for lm in LANDMARKS:
-    dr.ellipse([lm[0] * CELL - 8, lm[1] * CELL - 8, lm[0] * CELL + 8, lm[1] * CELL + 8], outline=(200, 60, 60), width=2)
-dr.text((4, H * CELL - 16), "blue=truth gray=odom orange=CANN green=+cue", fill=(60, 60, 60))
-img.save("outputs_cann/traj.png")
+question('q7_control')
 
-scale = 4
-imgs = []
-for k in sorted(snapshots):
-    u_k = snapshots[k]
-    um = (u_k / (u_k.max() + 1e-9) * 255).astype(np.uint8)
-    imgs.append(Image.fromarray(um).resize((NR * scale, NR * scale), Image.NEAREST))
-sheet = Image.new("RGB", (NR * scale * 2 + 20, NR * scale * 2 + 46), "white")
-sheet.paste(imgs[0], (0, 22)); sheet.paste(imgs[1], (NR * scale + 20, 22))
-sheet.paste(imgs[2], (0, NR * scale + 42)); sheet.paste(imgs[3], (NR * scale + 20, NR * scale + 42))
-sheet.save("outputs_cann/bump.png")
+question('q7_error')
 
-img = base_img(); dr = ImageDraw.Draw(img)
-draw_path(dr, home, (200, 60, 60), 3)
-img.save("outputs_cann/homing.png")
-print("图已输出到 outputs_cann/")
-""")
+md("""### H4 · 做四个操作闭环对照
 
-code("""# 看图：轨迹对比与 bump 快照
-from IPython.display import Image as IPyImage, display
-display(IPyImage("outputs_cann/traj.png"))
-display(IPyImage("outputs_cann/bump.png"))
-display(IPyImage("outputs_cann/homing.png"))
-""")
+解锁条件为第 7 关两题。先用默认值检查四种现象：重复帧不加证据、末端误差下降且有后效应、受阻时不派发执行请求、独立回合的预测超过运动学基线。再把学习率设为 0 或把确认阈值调到 0.95，看看哪一项首先失去通过条件。""")
 
-md("""### 测验 Q6：CANN 与认知地图""")
+code("""ACTION = "view"
+CONFIRM_THRESHOLD = 0.85
+LEARNING_RATE = 0.28
+if ACTION == "view" or course.gate("q7_control", "q7_error"):
+    show(local_lab(course, "H4_brain_control", ACTION, threshold=CONFIRM_THRESHOLD, learning_rate=LEARNING_RATE))""")
 
-code("""QUIZ["q6_cann"] = {
-    "type": "多选",
-    "correct": ["A", "C", "D"],
-    "hint": "bump 编码什么？band 和 grid 谁管速度积分？",
-    "why": "bump 位置编码位置；band 管速度积分，grid 提供二维度量；层级结构用更少神经元完成积分。",
-}
-print("Q6-1（多选）关于 CANN 与 band→grid 层级，正确的是：")
-print("A. bump 的位置编码智能体的位置")
-print("B. bump 的形状编码智能体的任务")
-print("C. band cells 主要负责速度积分，grid cells 提供二维度量表征")
-print("D. 两条一维环外积可以得到二维网格表征")
-""")
+md("""## 毕业验收
 
-code('ANSWER = ["A", "C", "D"]\nquiz("q6_cann", ANSWER)')
+- [ ] 给定一张遮挡的观察板，我能指出 G2 应重观测的位置、所用坐标系与允许运动的模块。
+- [ ] 我能在轨迹图上区分先发指令、再发生的感觉变化、后续更新的补偿。
+- [ ] 我能为一个类脑组件指定同输入基线、独立留出单位和明确的失败标准。
+- [ ] 若选择云端路线，我能打开 H1/H2 本次记录，找到决策、实际到达或入盒的验收证据。
 
-code("""QUIZ["q6_corr"] = {
-    "type": "单选",
-    "correct": ["B"],
-    "hint": "想想这组实验里裸里程计为什么低。",
-    "why": "CANN 的价值是可校正、误差有界，不是单次积分一定最准。",
-}
-print("Q6-2（单选）在我们的实验里，CANN 平均误差高于裸里程计，主要原因是：")
-print("A. CANN 的原理是错的")
-print("B. 闭合轨迹上裸积分的系统偏差互相抵消，而 CANN 的环量化和相位取整带来额外抖动")
-print("C. 路标校正写反了")
-print("D. 神经元数量太多")
-""")
+重新运行下格检查进度。查 G2 接口、图注、对照边界及复习题，见[配套教程](../类脑导航复现/G2类脑控制教程.md)。""")
 
-code('ANSWER = "B"\nquiz("q6_corr", ANSWER)')
+code("""course.progress(LEVELS)""")
 
-md("""### 实操 H3：跑通路径积分与校正（本地，无需云端）
 
-跑上面那格代码已经得到数字了。这格做验收：路标校正必须让平均误差下降，回家任务必须成功。想玩的话可以改 `CORR_STRENGTH`（0.5 就是软校正）或 `LM_R`（触发半径）再跑一遍，看数字怎么变——这就是认知地图的手感。""")
+def main():
+    notebook = {
+        "cells": cells,
+        "metadata": {"kernelspec": {"display_name": "Python (Hello G2)", "language": "python", "name": "hello-g2"},
+                     "language_info": {"name": "python"}},
+        "nbformat": 4,
+        "nbformat_minor": 5,
+    }
+    destination = HERE / "hello-robot-onramp.ipynb"
+    destination.write_text(json.dumps(notebook, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"生成 {destination.name}（{len(cells)} 格）")
 
-code("""gate("q6_cann", "q6_corr")
-assert e_corr.mean() < e_hier.mean(), f"校正没有起效：{e_corr.mean():.2f} >= {e_hier.mean():.2f}"
-assert HOMING_OK, "回家任务没成功"
-print(f"验收通过：校正把平均误差从 {e_hier.mean():.2f} m 压到 {e_corr.mean():.2f} m，回家 {len(home)} 步成功")
-handson_done("H3_cann_nav")
-""")
 
-# ============ 7 毕业 ============
-md("""## 毕业自查（Mastery Checklist）
-
-都点亮了才算真的学完了：
-
-- [ ] 能在不看笔记的情况下说清：env.sh 为什么必须先 source；
-- [ ] FK / IK 各是什么方向；
-- [ ] 相机和激光雷达各管什么，G2 为什么选 3D LiDAR；
-- [ ] 全局规划、局部规划、轨迹跟踪各管什么，频率谁快谁慢；
-- [ ] 机械臂为什么用采样规划而不是栅格搜索；
-- [ ] 自回归生成、视觉 token 是怎么来的；
-- [ ] 好 Prompt 四件套：系统提示、用户指令、外部事实、解析校验；
-- [ ] VLA 与 VLM 的区别，行为克隆的两个坑（多解、分布偏移）；
-- [ ] π0 的三件套：VLM 主干、动作专家、flow matching；
-- [ ] 闭环执行为什么要重规划、为什么要做限位和夹爪转换；
-- [ ] CANN 的 bump 编码什么，band 与 grid 怎么分工；
-- [ ] 为什么 CANN 的价值是"可校正、误差有界"而不是单次积分最准。
-
-**下一步**：第 15 章（经验驱动的 VLA 强化学习微调）、第 16 章（潜在动作世界模型）。把这份 notebook 推给同样在学的同学也行——他们只需要一台 GPUFree 实例和这份文件。
-""")
-
-nb = {
-    "cells": cells,
-    "metadata": {
-        "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-        "language_info": {"name": "python", "version": "3.9"},
-    },
-    "nbformat": 4,
-    "nbformat_minor": 5,
-}
-
-with open("hello-robot-onramp.ipynb", "w", encoding="utf-8") as f:
-    json.dump(nb, f, ensure_ascii=False, indent=1)
-print("已生成 hello-robot-onramp.ipynb，共", len(cells), "个单元格")
+if __name__ == "__main__":
+    main()

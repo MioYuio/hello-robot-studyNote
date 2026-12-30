@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="374" viewBox="0 0 1080 374" role="img" aria-labelledby="title desc">
+  <title id="title">G2 感觉、行动与学习闭环</title>
+  <desc id="desc">视觉和关节反馈进入状态估计，技能层提出导航或抓放，原有规划控制执行。在执行前预测，在下一次观测后计算误差并更新。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M1 1l9 5-9 5" fill="none" stroke="#4f657b" stroke-width="1.7"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #162942; }
+      .heading { font-size: 30px; font-weight: 700; }
+      .block { font-size: 20px; font-weight: 700; }
+      .body { font-size: 16px; fill: #374b63; }
+      .caption { font-size: 15px; fill: #374b63; }
+      .flow { fill: none; stroke: #4f657b; stroke-width: 2; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1080" height="374" rx="18" fill="#f5f8fc"/>
+  <text x="37" y="54" class="heading">G2 抓放任务中的感觉—动作闭环</text>
+  <text x="37" y="85" class="body">沿着一条信号链学习在什么位置插入类脑组件，以及如何单独检验它的贡献。</text>
+  <rect x="37" y="116" width="216" height="96" rx="10" fill="#dfeaf9" stroke="#83a6cf"/>
+  <rect x="295" y="116" width="216" height="96" rx="10" fill="#dcefeb" stroke="#77ad9f"/>
+  <rect x="553" y="116" width="216" height="96" rx="10" fill="#f7eadf" stroke="#c1936e"/>
+  <rect x="811" y="116" width="232" height="96" rx="10" fill="#e7eaf3" stroke="#98a6c0"/>
+  <path class="flow" d="M253 165h39M511 165h39M769 165h39"/>
+  <text x="57" y="150" class="block">观察环境</text>
+  <text x="57" y="178" class="body">视觉、里程计、关节状态</text>
+  <text x="315" y="150" class="block">估计当前状态</text>
+  <text x="315" y="178" class="body">路标校正、补视角取样</text>
+  <text x="573" y="150" class="block">选择与预测</text>
+  <text x="573" y="178" class="body">观察 / 规划 / 执行 / 停止</text>
+  <text x="831" y="150" class="block">执行候选技能</text>
+  <text x="831" y="178" class="body">Nav2、MoveIt、动作检查</text>
+  <path class="flow" d="M929 212v37q0 14-14 14H157q-12 0-12-12v-37"/>
+  <rect x="321" y="250" width="436" height="29" rx="8" fill="#f5f8fc"/>
+  <text x="539" y="269" text-anchor="middle" class="body">执行后取得新观测，比较预测与真实变化</text>
+  <rect x="37" y="303" width="1006" height="42" rx="9" fill="#e6eeec"/>
+  <text x="58" y="330" class="caption">例  遮挡先换视角 → 手偏了逐试次修正 → 抓取失败回到观测与重规划 → 在留出回合检验改进</text>
+</svg>
